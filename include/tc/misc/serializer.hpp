@@ -8,6 +8,8 @@
 #include "json.hpp"
 #include "macros.hpp"
 
+namespace Tcj = Tc::Json;
+
 #define _TCS_TYPE_NAME(type) template<> inline constexpr const char* Tc::Serializer::GetTypeName<type>() { return STRINGIFY(type); }
 
 //use this macro so that type's name can be queried using 'GetTypeName'
@@ -37,8 +39,8 @@ namespace Tc::Serializer
 {
 	struct FieldInfo
 	{
-		const char* Name;
-		const char* TypeName;
+		const std::string Name;
+		const std::string TypeName;
 		const unsigned int Size;
 		const unsigned int Offset;
 		const bool IsClass;
@@ -47,6 +49,7 @@ namespace Tc::Serializer
 	};
 
 	/*
+	---binary serialization:
 	default serialization/deserialization logic is able to handle classes which contain:
 	fundamental types (bools, integers, floats...),
 	basic compound types (arrays, pointers (obviously only copies the pointer's value, not the data it points to), enums...),
@@ -56,6 +59,13 @@ namespace Tc::Serializer
 	(idk if it's possible to implement automatic serialization for STL containers using 'type_traits' or some other methods, my only idea is to parse the type name but I don't want to go that low)
 	to reduce the amount of boilerplate you may call 'AutoSerializeBasic'/'AutoDeserializeBasic' to (de)serialize basic types
 	and then use 'AutoSerializeVector'/'AutoSerializeMap'/custom logic to (de)serialize everything else
+
+	---JSON serialization:
+	default JSON (de)serialization is able to handle chars, ints, floats, doubles, bools, strings and classes which inherit from 'Serializable'
+	for everything else you must write your own 'SerializeJson' and 'DeserializeJson' overrides as is the case with the binary serialization (use 'AutoSerializeBasicJson'/'AutoSerializeVectorJson'/'AutoSerializeMapJson')
+	JSON supports less types than binary serialization because the former can copy types like enums, arrays, unions, etc. without knowing their exact type
+	while in case of JSON we must know everything about the type to properly represent it
+	it's possible to serialize the afformentioned types to strings/arrays containing their binary data but that misses the point of having human-readable JSON serialization
 	*/
 	struct Serializable
 	{
@@ -73,10 +83,12 @@ namespace Tc::Serializer
 		//returned pointer points to the byte after the end of the deserialized data
 		virtual char* Deserialize(const char* data);
 
-		virtual Tc::Json::JsonValue SerializeJson() const;
+		virtual Tcj::JsonValue SerializeJson() const;
 
-		virtual void DeserializeJson(const Tc::Json::JsonValue& value);
+		virtual void DeserializeJson(const Tcj::JsonValue& json);
 	};
+
+	//binary serialization
 
 	//automatically serializes basic types (see list above) as well as classes inherited from the 'Serializable'
 	//returned pointer points to the byte after the end of the serialized data
@@ -86,13 +98,9 @@ namespace Tc::Serializer
 	//returned pointer points to the byte after the end of the deserialized data
 	char* AutoDeserializeBasic(Serializable& obj, const char* data);
 
-	//'str' should be a null terminated string
 	char* AutoSerializeString(const std::string& str, char* data);
 
 	char* AutoDeserializeString(std::string& str, const char* data);
-
-	template<class T>
-	inline constexpr const char* GetTypeName() { return "unknown"; }
 
 	template<class T>
 	inline char* AutoSerializeVector(const std::vector<T>& vec, char* data)
@@ -196,6 +204,129 @@ namespace Tc::Serializer
 
 		return const_cast<char*>(data);
 	}
+
+	//JSON serialization
+
+	//automatically serializes some of the fundamental types (int, float, double, bool) as well as classes inherited from the 'Serializable'
+	Tcj::JsonValue AutoSerializeBasicJson(const Serializable& obj);
+
+	//automatically deserializes some of the fundamental types (int, float, double, bool) as well as classes inherited from the 'Serializable'
+	void AutoDeserializeBasicJson(Serializable& obj, const Tcj::JsonValue& value);
+
+	template<class T>
+	inline Tcj::JsonValue AutoSerializeVectorJson(const std::vector<T>& vec)
+	{
+		if constexpr(std::is_class<T>() && !std::is_base_of<Serializable, T>() && !std::is_same<std::string, T>())
+			throw std::runtime_error(std::format("Type '{}' (vector element) is not serializable.", STRINGIFY(T)));
+
+		std::vector<Tcj::JsonValue> result;
+		for (const T& value : vec)
+		{
+			if constexpr(std::is_same<std::string, T>())
+			{
+				result.push_back(Tcj::JsonValue(value));
+			}
+			else if constexpr(std::is_class<T>())
+			{
+				result.push_back(value.SerializeJson());
+			}
+			else if (std::is_arithmetic<T>())
+			{
+				result.push_back(Tcj::JsonValue(static_cast<double>(value)));
+			}
+		}
+
+		return Json::JsonValue(result);
+	}
+
+	template<class T>
+	inline void AutoDeserializeVectorJson(std::vector<T>& vec, const Tcj::JsonValue& json)
+	{
+		if constexpr(std::is_class<T>() && !std::is_base_of<Serializable, T>() && !std::is_same<std::string, T>())
+			throw std::runtime_error(std::format("Type '{}' is not serializable.", STRINGIFY(T)));
+
+		if (!json.IsArray())
+			throw std::runtime_error("JSON value is expected to be an array.");
+
+		vec.clear();
+		for (const Tcj::JsonValue& jsonValue : json.AsArray())
+		{
+			vec.resize(vec.size() + 1);
+			T& value = vec.back();
+
+			if constexpr (std::is_same<std::string, T>())
+			{
+				value = jsonValue.AsString();
+			}
+			else if constexpr (std::is_class<T>())
+			{
+				static_cast<Serializable*>(&value)->DeserializeJson(jsonValue);
+			}
+			else if (std::is_arithmetic<T>())
+			{
+				value = static_cast<T>(jsonValue.AsNumber());
+			}
+		}
+	}
+
+	template<class K, class V>
+	inline Tcj::JsonValue AutoSerializeMapJson(const std::unordered_map<K, V>& map)
+	{
+		std::vector<Tcj::JsonValue> result;
+
+		std::vector<K> keys;
+		std::vector<V> values;
+		for (auto& pair : map)
+		{
+			keys.push_back(pair.first);
+			values.push_back(pair.second);
+		}
+
+		std::vector<Tcj::JsonValue> keysSer = AutoSerializeVectorJson(keys).AsArray();
+		std::vector<Tcj::JsonValue> valuesSer = AutoSerializeVectorJson(values).AsArray();
+		if (keysSer.size() != valuesSer.size())
+			throw std::runtime_error("The amount of keys doesn't match the amount of values.");
+
+		for (unsigned int i = 0; i < keysSer.size(); i++)
+		{
+			result.push_back(Tcj::JsonValue(std::vector<Tcj::JsonValue> { keysSer[i], valuesSer[i] }));
+		}
+
+		return Tcj::JsonValue(result);
+	}
+
+	template<class K, class V>
+	inline void AutoDeserializeMapJson(std::unordered_map<K, V>& map, const Tcj::JsonValue& json)
+	{
+		if (!json.IsArray())
+			throw std::runtime_error("JSON value is expected to be an array of pairs, each pair is also an array with the first element being the key and the second one being the value.");
+
+		std::vector<Tcj::JsonValue> keysSer;
+		std::vector<Tcj::JsonValue> valuesSer;
+		for (Tcj::JsonValue pair : json.AsArray())
+		{
+			keysSer.push_back(pair.AsArray()[0]);
+			valuesSer.push_back(pair.AsArray()[1]);
+		}
+
+		std::vector<K> keys;
+		std::vector<V> values;
+		AutoDeserializeVectorJson(keys, keysSer);
+		AutoDeserializeVectorJson(values, valuesSer);
+		if (keys.size() != values.size())
+			throw std::runtime_error("The amount of keys doesn't match the amount of values.");
+
+		map.clear();
+		for (unsigned int i = 0; i < keys.size(); i++)
+		{
+			map[keys[i]] = values[i];
+		}
+	}
+
+	//reflection
+
+	template<class T>
+	inline constexpr const char* GetTypeName() { return "unknown"; }
 }
 
 //names of some of the basic types

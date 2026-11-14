@@ -5,83 +5,99 @@
 
 namespace Tcj = Tc::Json;
 
+//todo: this can be optimized by removing a billion of string copies
+
 //'JsonValue'
 
-Tcj::JsonValue::JsonValue(std::unordered_map<std::string, JsonValue> v) : Type(JsonValueType::Object), Object(v) {}
+Tcj::JsonValue::JsonValue(const std::unordered_map<std::string, JsonValue>& v) : Value(v), IsNull(false) {}
 
-Tcj::JsonValue::JsonValue(std::vector<JsonValue> v) : Type(JsonValueType::Array), Array(v) {}
+Tcj::JsonValue::JsonValue(const std::vector<JsonValue>& v) : Value(v), IsNull(false) {}
 
-Tcj::JsonValue::JsonValue(double v) : Type(JsonValueType::Number), Number(v) {}
+Tcj::JsonValue::JsonValue(double v) : Value(v), IsNull(false) {}
 
-Tcj::JsonValue::JsonValue(std::string v) : Type(JsonValueType::String), String(v) {}
+Tcj::JsonValue::JsonValue(const std::string& v) : Value(v), IsNull(false) {}
 
-Tcj::JsonValue::JsonValue(bool v) : Type(JsonValueType::Bool), Bool(v) {}
+Tcj::JsonValue::JsonValue(bool v) : Value(v), IsNull(false) {}
 
-Tcj::JsonValue::JsonValue() : Type(JsonValueType::Null)
-{
-	std::memset(&Object, 0, sizeof(Object));
-}
+Tcj::JsonValue::JsonValue() : Value(false), IsNull(true) {}
 
-//copy constructor
-Tcj::JsonValue::JsonValue(const JsonValue& other) :
-	Type(other.Type),
-	Object(other.Object)
-{}
+//all of these exist just to reduce the amount of typing and make code a bit more clear
+bool Tcj::JsonValue::IsObject() const { return std::holds_alternative<std::unordered_map<std::string, JsonValue>>(Value); }
 
-//move constructor
-Tcj::JsonValue::JsonValue(JsonValue&& other) :
-	Type(other.Type),
-	Object(other.Object)
-{
-	other.Type = JsonValueType::Null;
-}
+bool Tcj::JsonValue::IsArray() const { return std::holds_alternative<std::vector<JsonValue>>(Value); }
 
-Tcj::JsonValue::~JsonValue()
-{
-	if (Type == JsonValueType::Object)
-		Object.~unordered_map();
+bool Tcj::JsonValue::IsString() const { return std::holds_alternative<std::string>(Value); }
 
-	if (Type == JsonValueType::Array)
-		Array.~vector();
+bool Tcj::JsonValue::IsNumber() const { return std::holds_alternative<double>(Value); }
 
-	if (Type == JsonValueType::String)
-		String.~basic_string();
-}
+bool Tcj::JsonValue::IsBool() const { return std::holds_alternative<bool>(Value); }
 
-//copy assignment
-Tcj::JsonValue& Tcj::JsonValue::operator=(const JsonValue& other)
-{
-	std::memcpy(this, &other, sizeof(JsonValue));
-	return *this;
-}
+std::unordered_map<std::string, Tcj::JsonValue>& Tcj::JsonValue::AsObject() { return std::get<std::unordered_map<std::string, Tcj::JsonValue>>(Value); }
 
-//move assignment
-Tcj::JsonValue& Tcj::JsonValue::operator=(JsonValue&& other) noexcept
-{
-	std::memcpy(this, &other, sizeof(JsonValue));
-	other.Type = JsonValueType::Null;
-	return *this;
-}
+std::vector<Tcj::JsonValue>& Tcj::JsonValue::AsArray() { return std::get<std::vector<Tcj::JsonValue>>(Value); }
+
+std::string& Tcj::JsonValue::AsString() { return std::get<std::string>(Value); }
+
+double& Tcj::JsonValue::AsNumber() { return std::get<double>(Value); }
+
+bool& Tcj::JsonValue::AsBool() { return std::get<bool>(Value); }
+
+const std::unordered_map<std::string, Tcj::JsonValue>& Tcj::JsonValue::AsObject() const { return std::get<std::unordered_map<std::string, Tcj::JsonValue>>(Value); }
+
+const std::vector<Tcj::JsonValue>& Tcj::JsonValue::AsArray() const { return std::get<std::vector<Tcj::JsonValue>>(Value); }
+
+const std::string& Tcj::JsonValue::AsString() const { return std::get<std::string>(Value); }
+
+const double& Tcj::JsonValue::AsNumber() const { return std::get<double>(Value); }
+
+const bool& Tcj::JsonValue::AsBool() const { return std::get<bool>(Value); }
 
 //parser
 
 unsigned int FindEndOfObject(std::string str, unsigned int offset)
 {
-	bool obj = str[offset] == '{';
-	unsigned int depth = 0;
-	for (unsigned int i = 1 + offset; i < str.size(); i++)
+	if (str[offset] == '{' || str[offset] == '[')
 	{
-		if (str[i] == (obj ? '}' : ']'))
+		bool obj = str[offset] == '{';
+		unsigned int depth = 0;
+		for (unsigned int i = offset; i < str.size(); i++)
 		{
-			if (!(--depth))
-				return i;
+			if (str[i] == (obj ? '}' : ']'))
+			{
+				if (!(--depth))
+					return i;
+			}
+
+			if (str[i] == (obj ? '{' : '['))
+				depth++;
 		}
 
-		if (str[i] == (obj ? '{' : '['))
-			depth++;
+		throw std::runtime_error(std::format("No end of an object/array found - '{}...'.", str.substr(offset, 16)));
 	}
-
-	throw std::runtime_error(std::format("No end of an object/array found - '{}...'.", str.substr(offset, 16)));
+	else if (str[offset] == '"')
+	{
+		offset += 1;
+		while (true)
+		{
+			auto end = std::find(str.begin() + offset, str.end(), '"');
+			if (end == str.end())
+				throw std::runtime_error(std::format("No end of string found - '{}...'", str.substr(offset, 16)));
+			if (*(end - 1) != '\\')
+				return end - str.begin();
+			offset = end - str.begin() + 1;
+		}
+	}
+	else
+	{
+		auto end = std::find(str.begin() + offset, str.end(), ',');
+		if (end == str.end())
+			end = std::find(str.begin() + offset, str.end(), '}');
+		if (end == str.end())
+			end = std::find(str.begin() + offset, str.end(), ']');
+		if (end == str.end())
+			throw std::runtime_error(std::format("No comma/end of array/end of object found - '{}...'.", str.substr(offset, 16)));
+		return end - str.begin() - 1;
+	}
 }
 
 Tcj::JsonValue JsonParseAny(std::string str);
@@ -90,9 +106,11 @@ Tcj::JsonValue JsonParseArray(std::string str)
 {
 	std::vector<Tcj::JsonValue> values;
 
-	unsigned int index = 1;
+	unsigned int index = 0;
 	while (true)
 	{
+		index++;
+
 		unsigned int length = FindEndOfObject(str, index) - index + 1;
 		values.push_back(JsonParseAny(str.substr(index, length)));
 		index += length;
@@ -105,8 +123,6 @@ Tcj::JsonValue JsonParseArray(std::string str)
 		{
 			throw std::runtime_error(std::format("No comma found between values in an array - '{}...'.", str.substr(index, 16)));
 		}
-
-		length++; //advancing to the beginning of the next value
 	}
 }
 
@@ -114,24 +130,27 @@ Tcj::JsonValue JsonParseObject(std::string str)
 {
 	std::unordered_map<std::string, Tcj::JsonValue> values;
 
-	unsigned int index = 1;
+	unsigned int index = 0;
 	while (true)
 	{
-		auto sep = std::find(str.begin() + index, str.end() + 1, ':');
-		if (sep == str.end() + 1)
+		index++;
+
+		auto sep = std::find(str.begin() + index, str.end(), ':');
+		if (sep == str.end())
 			throw std::runtime_error(std::format("No separator found in an object's pair - '{}...'.", str.substr(index, 16)));
 
 		//'index' is currently pointing at the key's beginning (a double quote) so we must add 1 to it
 		//and 'sep - str.begin()' gives us key's length including quotes so we must subtract 2 from it
-		unsigned int keyLength = sep - str.begin() + index;
+		unsigned int keyLength = sep - (str.begin() + index);
 		std::string key = str.substr(index + 1, keyLength - 2);
 
+		//'index + keyLength' is pointing at the separator so we must add 1 to it
 		unsigned int valueIndex = index + keyLength + 1;
-		unsigned int valueLength = FindEndOfObject(str, valueIndex) - index + 1;
+		unsigned int valueLength = FindEndOfObject(str, valueIndex) - valueIndex + 1;
 		Tcj::JsonValue value = JsonParseAny(str.substr(valueIndex, valueLength));
 
 		values[key] = value;
-		index += keyLength + valueLength + 2; //need to account for the pair's separator - adding 1, index should be pointing at the symbol past the value's end - adding 1 again
+		index += keyLength + valueLength + 1; //need to account for the pair's separator - adding 1
 
 		if (str[index] == '}')
 		{
@@ -154,18 +173,11 @@ Tcj::JsonValue JsonParseAny(std::string str)
 
 	if (str[0] == '"')
 	{
-		char* copy;
-
-		auto strEnd = std::find(str.begin(), str.end() + 1, '"');
-		if (strEnd == str.end() + 1)
+		auto strEnd = std::find(str.begin(), str.end(), '"');
+		if (strEnd == str.end())
 			throw std::runtime_error(std::format("No terminating double quotes found in a string - '{}...'.", str.substr(0, 16)));
 
-		unsigned int length = strEnd - str.begin();
-		copy = new char[length + 1];
-		std::memcpy(copy, str.c_str(), length);
-		copy[length - 1] = '\0';
-
-		return Tcj::JsonValue(std::string(copy));
+		return Tcj::JsonValue(std::string(str, 1, str.length() - 2));
 	}
 
 	std::string sub = str.substr(0, 4);
@@ -187,8 +199,23 @@ Tcj::JsonValue JsonParseAny(std::string str)
 	throw std::runtime_error(std::format("Failed to parse a value '{}'.", str));
 }
 
+//todo: do not remove whitespaces in strings inside JSON
 Tcj::JsonValue Tcj::JsonParse(std::string str)
 {
-	str.erase(std::remove_if(str.begin(), str.end(), isspace), str.end()); //removing all the whitespaces
-	return JsonParseAny(str);
+	std::string dry;
+	bool inStr = false;
+	for (unsigned int i = 0; i < str.length(); i++)
+	{
+		char ch = str[i];
+
+		if (ch == '"' && str[i - 1] != '\\')
+			inStr = !inStr;
+
+		if (!inStr && std::isspace(ch))
+			continue;
+
+		dry.push_back(ch);
+	}
+
+	return JsonParseAny(dry);
 }
