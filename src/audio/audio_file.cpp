@@ -18,6 +18,8 @@ Tca::AudioFile::AudioFile() :
 {}
 
 //copy constructor
+//note that it doesn't create a deep copy of the audio file because it references the same buffer as the 'other' reference, but for the purpouses of playing the same file with different speed/volume it works fine
+//if you do need a deep copy you can call 'LoadFile' again
 Tca::AudioFile::AudioFile(const AudioFile& other) :
 	Path(other.Path),
 	Format(other.Format),
