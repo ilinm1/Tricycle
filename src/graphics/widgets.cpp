@@ -10,9 +10,9 @@ namespace Tcw = Tc::Graphics::Widgets;
 
 //widget
 
-Tcw::Widget::Widget() : Position(0), Dimensions(0) {}
+Tcw::Widget::Widget() : Position(), Dimensions(), Name() {}
 
-Tcw::Widget::Widget(Vec2 position, Vec2 dimensions) : Position(position), Dimensions(dimensions) {}
+Tcw::Widget::Widget(Vec2 position, Vec2 dimensions, std::string name = "") : Position(position), Dimensions(dimensions), Name(name) {}
 
 void Tcw::Widget::Draw() {}
 
@@ -37,6 +37,17 @@ void Tcw::WidgetLayer::RemoveWidget(Widget* widgetPtr)
     Widgets.erase(std::find(Widgets.begin(), Widgets.end(), widgetPtr));
 }
 
+//finds a widget with a matching name, returns true and sets 'widgetPtr' if such a widget exists
+bool Tcw::WidgetLayer::FindWidget(std::string name, Widget*& widgetPtr)
+{
+    auto iter = std::find_if(Widgets.begin(), Widgets.end(), [name](Widget* w) { return w->Name == name; });
+    if (iter == Widgets.end())
+        return false;
+
+    widgetPtr = *iter;
+    return true;
+}
+
 void Tcw::WidgetLayer::Draw()
 {
     for (Widget* widget : Widgets)
@@ -46,6 +57,8 @@ void Tcw::WidgetLayer::Draw()
 }
 
 //text field
+
+Tcw::TextField::TextField() {}
 
 //'scale' sets line height if text is multiline, otherwise it's equal to field's height
 //if 'multiline' is set line can be split by newline characters
@@ -90,6 +103,8 @@ void Tcw::TextField::Draw()
 
 //button
 
+Tcw::Button::Button() {}
+
 //'handler' is called when button is pressed and should return whether the press had actually occured to update button's appearance
 Tcw::Button::Button(
     Vec2 position,
@@ -125,6 +140,8 @@ bool Tcw::Button::OnMousePress(MousePressEvent& ev, void* data)
 }
 
 //input field
+
+Tcw::InputField::InputField() {}
 
 //'hint' is displayed when nothing is entered
 //'scale' sets line height if text is multiline, otherwise it's equal to field's height
@@ -307,6 +324,8 @@ void Tcw::InputField::Draw()
 }
 
 //slider
+
+Tcw::Slider::Slider() {}
 
 Tcw::Slider::Slider(
     Vec2 position,

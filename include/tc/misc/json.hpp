@@ -63,6 +63,4 @@ namespace Tc::Json
 
 	//parses the first object/array it sees
 	JsonValue JsonParse(std::string str);
-
-	std::string JsonGenerate(JsonValue value);
 }

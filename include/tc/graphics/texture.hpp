@@ -2,6 +2,9 @@
 
 #include <vector>
 #include <filesystem>
+#include "tc/misc/serializer.hpp"
+
+namespace Tcs = Tc::Serializer;
 
 //'Texture', 'TextureDimensions' and 'BitmapFont' classes
 
@@ -16,18 +19,27 @@ namespace Tc::Graphics
         unsigned int Height = 0;
     };
 
-    struct Texture
+    struct Texture : Tcs::Serializable
     {
         std::filesystem::path Path;
         unsigned int Index = 0; //index in 'Textures' and 'TextureDimensionsVector'; if index is zero then texture is invalid
 
-        bool IsValid()
-        {
-            return Index != 0;
-        }
+        Texture();
+
+        Texture(std::filesystem::path path, unsigned int index);
+
+        bool IsValid();
+
+        char* Serialize(char* data) const override;
+
+        char* Deserialize(const char* data) override;
+
+        Tcj::JsonValue SerializeJson() const override;
+
+        void DeserializeJson(const Tcj::JsonValue& json) override;
     };
 
-    struct BitmapFont
+    struct BitmapFont : Tcs::Serializable
     {
         std::filesystem::path Path;
         unsigned int MaxWidth; //in pixels
@@ -36,9 +48,17 @@ namespace Tc::Graphics
         unsigned int GlyphCount = 0;
         std::vector<std::tuple<unsigned int, unsigned int, unsigned int>> EncodingRanges; //first utf32 codepoint, second codepoint, first glyph index (to avoid having a glyph for every utf codepoint)
 
-        bool IsValid()
-        {
-            return GlyphCount != 0;
-        }
+        bool IsValid();
+
+        char* Serialize(char* data) const override;
+
+        char* Deserialize(const char* data) override;
+
+        Tcj::JsonValue SerializeJson() const override;
+
+        void DeserializeJson(const Tcj::JsonValue& json) override;
     };
 }
+
+TCS_TYPE_NAME(Tc::Graphics::Texture);
+TCS_TYPE_NAME(Tc::Graphics::BitmapFont);

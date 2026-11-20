@@ -11,7 +11,7 @@ namespace Tc
 
         Vec2 TransformVector(Vec2 v)
         {
-            return Vec2(v.Dotp(*reinterpret_cast<Vec2*>(Cells)) + Cells[2], v.Dotp(*reinterpret_cast<Vec2*>(Cells + 3)) + Cells[5]);
+            return Vec2(v.Dotp(Vec2(Cells[0], Cells[1])) + Cells[2], v.Dotp(Vec2(Cells[3], Cells[4])) + Cells[5]);
         }
 
         //elements in glsl matrices are stored contiguosly in columns (as opposed to rows)

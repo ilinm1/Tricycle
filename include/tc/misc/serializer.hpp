@@ -12,23 +12,28 @@ namespace Tcj = Tc::Json;
 
 #define _TCS_TYPE_NAME(type) template<> inline constexpr const char* Tc::Serializer::GetTypeName<type>() { return STRINGIFY(type); }
 
-//use this macro so that type's name can be queried using 'GetTypeName'
-#define TCS_TYPE_NAME(type) _TCS_TYPE_NAME(type) _TCS_TYPE_NAME(type ## *) _TCS_TYPE_NAME(type ## **)
+//use this macro so that type can be used with 'GetTypeName' and 'TypeLookup'
+#define TCS_TYPE_NAME(type) \
+	_TCS_TYPE_NAME(type) \
+	_TCS_TYPE_NAME(type ## *) \
+	_TCS_TYPE_NAME(type ## **) \
+	namespace { Tc::Serializer::TypeRegistrator CONCAT(TypeRegistrator_, __LINE__) (Tc::Serializer::GenerateTypeInfo<type>()); } \
 
 #define _TCS_FIELD_INFO(field, type) \
 	Tc::Serializer::FieldInfo \
 	{ \
 		STRINGIFY(field), \
-		Tc::Serializer::GetTypeName<decltype(type ## :: ## field)>(), \
-		sizeof(type ## :: ## field), \
-		offsetof(type, field), \
-		std::is_class<decltype(type ## :: ## field)>(), \
-		std::is_same<std::string, decltype(type ## :: ## field)>(), \
-		std::is_base_of<Tc::Serializer::Serializable, decltype(type ## :: ## field)>() \
+		Tc::Serializer::GenerateTypeInfo<decltype(type ## :: ## field)>(), \
+		offsetof(type, field) \
 	} \
 
-//use this macro to automatically generate 'GetFieldInfo'; first argument is your class type, everything else are fields/members that should be added
+//use this macro to automatically generate 'GetTypeInfo' and 'GetFieldInfo'; first argument is your class type, everything else are fields (members) that should be added
+//you don't need to add this if you're not using 'AutoSerializeBasic'/'AutoDeserializeBasic' nor do you need to add fields that won't be serialized
 #define TCS_FIELD_INFO(type, ...) \
+	const Tc::Serializer::TypeInfo GetTypeInfo() const override \
+	{ \
+		return Tc::Serializer::GenerateTypeInfo<type>(); \
+	} \
 	const std::vector<Tc::Serializer::FieldInfo>& GetFieldInfo() const override \
 	{ \
 		static const std::vector<Tc::Serializer::FieldInfo> info = { MAP_LIST_UD(_TCS_FIELD_INFO, type, __VA_ARGS__) }; \
@@ -37,15 +42,33 @@ namespace Tcj = Tc::Json;
 
 namespace Tc::Serializer
 {
+	using TypeInstantiationFunction = void*(*)(void*);
+
+	struct TypeInfo
+	{
+		std::string Name;
+		unsigned int Size;
+		bool IsClass;
+		bool IsString; //true if type is 'std::string'
+		bool IsSerializable; //true if type inherits 'Serializable'
+		TypeInstantiationFunction InstantiationFunction;
+	};
+
 	struct FieldInfo
 	{
 		const std::string Name;
-		const std::string TypeName;
-		const unsigned int Size;
+		const TypeInfo Type;
 		const unsigned int Offset;
-		const bool IsClass;
-		const bool IsString; //true if field is 'std::string'
-		const bool IsSerializable; //true if field is a class that inherits 'Serializable'
+	};
+
+	inline std::unordered_map<std::string, TypeInfo> TypeLookup; //type name -> type info
+
+	struct TypeRegistrator
+	{
+		TypeRegistrator(TypeInfo info)
+		{
+			TypeLookup[info.Name] = info;
+		}
 	};
 
 	/*
@@ -59,6 +82,8 @@ namespace Tc::Serializer
 	(idk if it's possible to implement automatic serialization for STL containers using 'type_traits' or some other methods, my only idea is to parse the type name but I don't want to go that low)
 	to reduce the amount of boilerplate you may call 'AutoSerializeBasic'/'AutoDeserializeBasic' to (de)serialize basic types
 	and then use 'AutoSerializeVector'/'AutoSerializeMap'/custom logic to (de)serialize everything else
+	also note that parent class fields aren't serialized automatically by the derived class (since it's not possible to call a base class method without knowing it's exact type and there may be several base classes)
+	so if you want to serialize them too you need to add them to 'TCS_FIELD_INFO' in the derived class/call the base class serialization function in the derived class overload
 
 	---JSON serialization:
 	default JSON (de)serialization is able to handle chars, ints, floats, doubles, bools, strings and classes which inherit from 'Serializable'
@@ -71,9 +96,10 @@ namespace Tc::Serializer
 	{
 		virtual ~Serializable();
 
-		virtual const std::vector<FieldInfo>& GetFieldInfo() const;
+		virtual const TypeInfo GetTypeInfo() const;
 
-		virtual unsigned int GetSerializedDataSize();
+		//see 'TCS_FIELD_INFO' macro above
+		virtual const std::vector<FieldInfo>& GetFieldInfo() const;
 
 		//serializes 'obj' and writes the result to 'data'; amount of memory required can be obtained using 'GetSerializedDataSize'
 		//returned pointer points to the byte after the end of the serialized data
@@ -122,6 +148,11 @@ namespace Tc::Serializer
 			{
 				data = static_cast<const Serializable*>(&value)->Serialize(data);
 			}
+			else if constexpr (std::is_pointer<T>())
+			{
+				if constexpr (std::is_base_of<Serializable, decltype(*value)>()) //do not merge with the above constexpr or it won't compile
+					data = static_cast<const Serializable*>(value)->Serialize(data);
+			}
 			else
 			{
 				std::memcpy(data, &value, sizeof(T));
@@ -155,6 +186,11 @@ namespace Tc::Serializer
 			else if constexpr(std::is_class<T>())
 			{
 				data = static_cast<Serializable*>(&value)->Deserialize(data);
+			}
+			else if constexpr (std::is_pointer<T>())
+			{
+				if constexpr (std::is_base_of<Serializable, decltype(*value)>())
+					data = static_cast<const Serializable*>(value)->Deserialize(data);
 			}
 			else
 			{
@@ -230,6 +266,11 @@ namespace Tc::Serializer
 			{
 				result.push_back(value.SerializeJson());
 			}
+			else if constexpr (std::is_pointer<T>())
+			{
+				if constexpr (std::is_base_of<Serializable, decltype(*value)>())
+					result.push_back(value->SerializeJson());
+			}
 			else if (std::is_arithmetic<T>())
 			{
 				result.push_back(Tcj::JsonValue(static_cast<double>(value)));
@@ -261,6 +302,11 @@ namespace Tc::Serializer
 			else if constexpr (std::is_class<T>())
 			{
 				static_cast<Serializable*>(&value)->DeserializeJson(jsonValue);
+			}
+			else if constexpr (std::is_pointer<T>())
+			{
+				if constexpr (std::is_base_of<Serializable, decltype(*value)>())
+					static_cast<const Serializable*>(value)->DeserializeJson(jsonValue);
 			}
 			else if (std::is_arithmetic<T>())
 			{
@@ -326,7 +372,36 @@ namespace Tc::Serializer
 	//reflection
 
 	template<class T>
-	inline constexpr const char* GetTypeName() { return "unknown"; }
+	inline constexpr const char* GetTypeName() { return ".unknown"; }
+
+	template<class T>
+	void* InstantiateType(void* ptr)
+	{
+		if (ptr == nullptr)
+			ptr = new char[sizeof(T)];
+		return new(ptr) T;
+	}
+
+	template<class T>
+	inline constexpr TypeInfo GenerateTypeInfo()
+	{
+		return TypeInfo
+		{
+			GetTypeName<T>(),
+			sizeof(T),
+			std::is_class<T>(),
+			std::is_same<std::string, T>(),
+			std::is_base_of<Serializable, T>(),
+			&InstantiateType<T>
+		};
+	}
+
+	//creates an instance of the type using it's name, 'ptr' should point at the block of memory where an instance should be created, or if 'ptr' is null then new block will be allocated
+	//returns pointer to the created instance (equal to 'ptr' if it's not null)
+	inline void* InstantiateByName(std::string name, void* ptr = nullptr)
+	{
+		return TypeLookup[name].InstantiationFunction(ptr);
+	}
 }
 
 //names of some of the basic types

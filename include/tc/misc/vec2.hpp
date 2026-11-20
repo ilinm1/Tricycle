@@ -1,15 +1,20 @@
 #pragma once
 
 #include <cmath>
+#include "serializer.hpp"
 
 #define PI 3.141592
 
+namespace Tcs = Tc::Serializer;
+
 namespace Tc
 {
-    struct Vec2
+    struct Vec2 : Tcs::Serializable
     {
         float X;
         float Y;
+
+        TCS_FIELD_INFO(Vec2, X, Y);
 
         Vec2() : X(0), Y(0) {};
 
@@ -140,4 +145,5 @@ namespace Tc
             return !(*this == other);
         }
     };
+    TCS_TYPE_NAME(Tc::Vec2);
 }

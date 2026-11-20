@@ -319,7 +319,7 @@ Tcg::Texture AddTexture(std::filesystem::path path, Tcg::Rect rect)
 {
     Tcg::TextureDimensionsVector.push_back({ rect.X, rect.Y, rect.Width, rect.Height });
     Tcg::TexturesToUpdate.push_back(Tcg::Textures.size());
-    Tcg::Textures.push_back({ path, static_cast<unsigned int>(Tcg::Textures.size()) });
+    Tcg::Textures.push_back(Tcg::Texture(path, static_cast<unsigned int>(Tcg::Textures.size())));
     return Tcg::Textures.back();
 }
 

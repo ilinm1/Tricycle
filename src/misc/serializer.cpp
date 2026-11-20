@@ -17,18 +17,18 @@ char* Tcs::AutoSerializeBasic(const Serializable& obj, char* data)
 	{
 		const void* fieldPtr = objPtr + info.Offset;
 
-		if (info.IsClass)
+		if (info.Type.IsClass)
 		{
-			if (info.IsString)
+			if (info.Type.IsString)
 				data = AutoSerializeString(*reinterpret_cast<const std::string*>(fieldPtr), data);
 
-			if (info.IsSerializable)
+			if (info.Type.IsSerializable)
 				data = static_cast<const Serializable*>(fieldPtr)->Serialize(data);
 		}
 		else
 		{
-			std::memcpy(data, fieldPtr, info.Size);
-			data += info.Size;
+			std::memcpy(data, fieldPtr, info.Type.Size);
+			data += info.Type.Size;
 		}
 	}
 
@@ -45,18 +45,18 @@ char* Tcs::AutoDeserializeBasic(Serializable& obj, const char* data)
 	{
 		void* fieldPtr = objPtr + info.Offset;
 
-		if (info.IsClass)
+		if (info.Type.IsClass)
 		{
-			if (info.IsString)
+			if (info.Type.IsString)
 				data = AutoDeserializeString(*reinterpret_cast<std::string*>(fieldPtr), data);
 
-			if (info.IsSerializable)
+			if (info.Type.IsSerializable)
 				data = static_cast<Serializable*>(fieldPtr)->Deserialize(data);
 		}
 		else
 		{
-			std::memcpy(fieldPtr, data, info.Size);
-			data += info.Size;
+			std::memcpy(fieldPtr, data, info.Type.Size);
+			data += info.Type.Size;
 		}
 	}
 
@@ -98,42 +98,42 @@ Tcj::JsonValue Tcs::AutoSerializeBasicJson(const Serializable& obj)
 		const void* fieldPtr = objPtr + info.Offset;
 		Tcj::JsonValue& value = result[info.Name];
 
-		if (info.IsClass)
+		if (info.Type.IsClass)
 		{
-			if (info.IsString)
+			if (info.Type.IsString)
 				value = Tcj::JsonValue(*static_cast<const std::string*>(fieldPtr));
 
-			if (info.IsSerializable)
+			if (info.Type.IsSerializable)
 				value = static_cast<const Serializable*>(fieldPtr)->SerializeJson();
 		}
 		else
 		{
 			//it's ugly, I know
-			if (info.TypeName == "char")
+			if (info.Type.Name == "char")
 			{
 				value = Tcj::JsonValue(static_cast<double>(*reinterpret_cast<const char*>(fieldPtr)));
 			}
-			else if (info.TypeName == "unsigned char")
+			else if (info.Type.Name == "unsigned char")
 			{
 				value = Tcj::JsonValue(static_cast<double>(*reinterpret_cast<const unsigned char*>(fieldPtr)));
 			}
-			else if (info.TypeName == "int")
+			else if (info.Type.Name == "int")
 			{
 				value = Tcj::JsonValue(static_cast<double>(*reinterpret_cast<const int*>(fieldPtr)));
 			}
-			else if (info.TypeName == "unsigned int")
+			else if (info.Type.Name == "unsigned int")
 			{
 				value = Tcj::JsonValue(static_cast<double>(*reinterpret_cast<const unsigned int*>(fieldPtr)));
 			}
-			else if (info.TypeName == "float")
+			else if (info.Type.Name == "float")
 			{
 				value = Tcj::JsonValue(static_cast<double>(*reinterpret_cast<const float*>(fieldPtr)));
 			}
-			else if (info.TypeName == "double")
+			else if (info.Type.Name == "double")
 			{
 				value = Tcj::JsonValue(*reinterpret_cast<const double*>(fieldPtr));
 			}
-			else if (info.TypeName == "bool")
+			else if (info.Type.Name == "bool")
 			{
 				value = Tcj::JsonValue(*reinterpret_cast<const bool*>(fieldPtr));
 			}
@@ -157,41 +157,41 @@ void Tcs::AutoDeserializeBasicJson(Serializable& obj, const Tcj::JsonValue& json
 		void* fieldPtr = objPtr + info.Offset;
 		Tcj::JsonValue value = json.AsObject().at(info.Name);
 
-		if (info.IsClass)
+		if (info.Type.IsClass)
 		{
-			if (info.IsString)
+			if (info.Type.IsString)
 				AutoDeserializeString(*static_cast<std::string*>(fieldPtr), value.AsString().data());
 
-			if (info.IsSerializable)
+			if (info.Type.IsSerializable)
 				static_cast<Serializable*>(fieldPtr)->DeserializeJson(value);
 		}
 		else
 		{
-			if (info.TypeName == "char")
+			if (info.Type.Name == "char")
 			{
 				*reinterpret_cast<char*>(fieldPtr) = static_cast<char>(value.AsNumber());
 			}
-			else if (info.TypeName == "unsigned char")
+			else if (info.Type.Name == "unsigned char")
 			{
 				*reinterpret_cast<unsigned char*>(fieldPtr) = static_cast<unsigned char>(value.AsNumber());
 			}
-			else if (info.TypeName == "int")
+			else if (info.Type.Name == "int")
 			{
 				*reinterpret_cast<int*>(fieldPtr) = static_cast<int>(value.AsNumber());
 			}
-			else if (info.TypeName == "unsigned int")
+			else if (info.Type.Name == "unsigned int")
 			{
 				*reinterpret_cast<unsigned int*>(fieldPtr) = static_cast<unsigned int>(value.AsNumber());
 			}
-			else if (info.TypeName == "float")
+			else if (info.Type.Name == "float")
 			{
 				*reinterpret_cast<float*>(fieldPtr) = static_cast<float>(value.AsNumber());
 			}
-			else if (info.TypeName == "double")
+			else if (info.Type.Name == "double")
 			{
 				*reinterpret_cast<double*>(fieldPtr) = value.AsNumber();
 			}
-			else if (info.TypeName == "bool")
+			else if (info.Type.Name == "bool")
 			{
 				*reinterpret_cast<bool*>(fieldPtr) = value.AsBool();
 			}
@@ -203,21 +203,14 @@ void Tcs::AutoDeserializeBasicJson(Serializable& obj, const Tcj::JsonValue& json
 
 Tcs::Serializable::~Serializable() {}
 
+const Tcs::TypeInfo Tcs::Serializable::GetTypeInfo() const
+{
+	throw std::runtime_error("No type info provided for this type, use 'TCS_FIELD_INFO'.");
+}
+
 const std::vector<Tcs::FieldInfo>& Tcs::Serializable::GetFieldInfo() const
 {
 	throw std::runtime_error("No field info provided for this type, use 'TCS_FIELD_INFO'.");
-}
-
-unsigned int Tcs::Serializable::GetSerializedDataSize()
-{
-	unsigned int sum = 0;
-
-	for (const FieldInfo& info : GetFieldInfo())
-	{
-		sum += info.Size;
-	}
-
-	return sum;
 }
 
 //serializes 'obj' and writes the result to 'data'; amount of memory required can be obtained using 'GetSerializedDataSize'

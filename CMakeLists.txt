@@ -24,13 +24,13 @@ target_include_directories(
 
 target_link_libraries(tc_audio portaudio)
 
-#tc_ecs
+#tc_serializer
 add_library(
-    tc_ecs STATIC
+    tc_serializer STATIC
     src/misc/json.cpp
     src/misc/serializer.cpp)
 
-target_include_directories(tc_ecs PUBLIC include)
+target_include_directories(tc_serializer PUBLIC include)
 
 #tc_graphics
 add_library(
@@ -39,6 +39,7 @@ add_library(
     src/graphics/graphics.cpp
     src/graphics/layer.cpp
     src/graphics/rectangle_packer.cpp
+    src/graphics/texture.cpp
     src/graphics/widgets.cpp
     lib/glad/src/glad.c)
 
@@ -49,11 +50,11 @@ target_include_directories(
     lib/stb
     include)
 
-target_link_libraries(tc_graphics glfw)
+target_link_libraries(tc_graphics tc_serializer glfw)
 
 #tests
 add_executable(test_runner tests/test.cpp tests/math.cpp tests/serializer.cpp)
-target_link_libraries(test_runner tc_graphics tc_audio tc_ecs)
+target_link_libraries(test_runner tc_graphics tc_audio tc_serializer)
 
 #examples
 add_executable(ex_ball examples/ball.cpp)

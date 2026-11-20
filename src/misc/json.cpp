@@ -199,7 +199,6 @@ Tcj::JsonValue JsonParseAny(std::string str)
 	throw std::runtime_error(std::format("Failed to parse a value '{}'.", str));
 }
 
-//todo: do not remove whitespaces in strings inside JSON
 Tcj::JsonValue Tcj::JsonParse(std::string str)
 {
 	std::string dry;

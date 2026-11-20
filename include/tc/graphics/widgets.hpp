@@ -1,24 +1,30 @@
 #pragma once
 
 #include "tc/misc/events.hpp"
+#include "tc/misc/serializer.hpp"
 #include "graphics.hpp"
 #include "input_events.hpp"
 #include "layer.hpp"
 
 namespace Tcg = Tc::Graphics;
+namespace Tcs = Tc::Serializer;
 
 namespace Tc::Graphics::Widgets
 {
     struct WidgetLayer;
 
-    struct Widget : Subscriber
+    struct Widget : Subscriber, Tcs::Serializable
     {
         Vec2 Position;
         Vec2 Dimensions;
+        std::string Name; //used by UI code to access widgets after serialization
         WidgetLayer* Parent = nullptr;
 
+        TCS_FIELD_INFO(Widget, Position, Dimensions, Name);
+
         Widget();
-        Widget(Vec2 position, Vec2 dimensions);
+
+        Widget(Vec2 position, Vec2 dimensions, std::string name);
 
         virtual void Draw();
     };
@@ -30,7 +36,12 @@ namespace Tc::Graphics::Widgets
         WidgetLayer(bool isWorldSpace = false, unsigned int primitiveType = GL_TRIANGLES, unsigned int drawingHeight = TCG_HEIGHT_MIN, size_t renderingDataSize = 256);
 
         void AddWidget(Widget* widgetPtr);
+
         void RemoveWidget(Widget* widgetPtr);
+
+        //finds a widget with a matching name, returns true and sets 'widgetPtr' if such a widget exists
+        bool FindWidget(std::string name, Widget*& widgetPtr);
+
         void Draw() override;
     };
 
@@ -47,6 +58,10 @@ namespace Tc::Graphics::Widgets
         Color TextColor;
 
         std::vector<Vec2> GlyphPositions;
+
+        TCS_FIELD_INFO(TextField, Position, Dimensions, Name, Text, Font, CenterText, Multiline, TextScale, BaseTexture, BaseColor, TextColor);
+
+        TextField();
 
         //'scale' sets line height if text is multiline, otherwise it's equal to field's height
         //if 'multiline' is set line can be split by newline characters
@@ -74,6 +89,10 @@ namespace Tc::Graphics::Widgets
 
         EventHandler<Tcg::MousePressEvent> Handler; //return value of the handler tells if the button is currently pressed
         bool Pressed = false;
+
+        TCS_FIELD_INFO(Button, Position, Dimensions, Name, DefaultColor, DefaultTextColor, PressedColor, PressedTextColor);
+
+        Button();
 
         //'handler' is called when button is pressed and should return whether the press had actually occured to update button's appearance
         Button(
@@ -108,6 +127,10 @@ namespace Tc::Graphics::Widgets
         bool InFocus;
         bool CursorVisible;
 
+        TCS_FIELD_INFO(InputField, Position, Dimensions, Name, Hint, DefaultTextColor, HintTextColor, CursorBlinkPeriod);
+
+        InputField();
+
         InputField(Vec2 position,
                    Vec2 dimensions,
                    std::string text,
@@ -122,11 +145,17 @@ namespace Tc::Graphics::Widgets
                    float blinkPeriod = 0.5f);
 
         void UpdateText();
+
         Vec2 GetOffset(unsigned int index);
+
         unsigned int GetIndex(Vec2 offset);
+
         static bool OnMousePress(MousePressEvent& ev, void* data);
+
         static bool OnCharacterReceived(CharacterEvent& ev, void* data);
+
         static bool OnKeyPress(KeyPressEvent& ev, void* data);
+
         void Draw() override;
     };
 
@@ -151,6 +180,10 @@ namespace Tc::Graphics::Widgets
         
         bool Dragging = false;
 
+        TCS_FIELD_INFO(Slider, Position, Dimensions, Name, Value, MinValue, MaxValue, Step, Font, SliderColor, BaseColor, SliderTexture, BaseTexture, SliderWidth, RelativeTextSize, StepsToDraw);
+
+        Slider();
+
         Slider(
             Vec2 position,
             Vec2 dimensions,
@@ -168,10 +201,21 @@ namespace Tc::Graphics::Widgets
             unsigned int stepsToDraw = 3);
 
         Vec2 GetSliderBasePosition();
+
         Vec2 ValueToPosition(float value);
+
         float PositionToValue(Vec2 pos);
+
         static bool OnMousePress(MousePressEvent& ev, void* data);
+
         static bool OnScroll(ScrollEvent& ev, void* data);
+
         void Draw() override;
     };
 }
+
+TCS_TYPE_NAME(Tc::Graphics::Widgets::Widget);
+TCS_TYPE_NAME(Tc::Graphics::Widgets::TextField);
+TCS_TYPE_NAME(Tc::Graphics::Widgets::Button);
+TCS_TYPE_NAME(Tc::Graphics::Widgets::InputField);
+TCS_TYPE_NAME(Tc::Graphics::Widgets::Slider);

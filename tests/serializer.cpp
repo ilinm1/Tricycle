@@ -28,7 +28,7 @@ struct SimpleType : Tcs::Serializable
 		std::memcpy(FieldD, other.FieldD, sizeof(FieldD));
 	}
 
-	Tcj::JsonValue SerializeJson() const
+	Tcj::JsonValue SerializeJson() const override
 	{
 		Tcj::JsonValue result = Tcs::AutoSerializeBasicJson(*this);
 		std::unordered_map<std::string, Tcj::JsonValue>& obj = result.AsObject();
@@ -37,7 +37,7 @@ struct SimpleType : Tcs::Serializable
 		return result;
 	}
 
-	void DeserializeJson(const Tcj::JsonValue& json)
+	void DeserializeJson(const Tcj::JsonValue& json) override
 	{
 		Tcs::AutoDeserializeBasicJson(*this, json);
 		const std::unordered_map<std::string, Tcj::JsonValue>& obj = json.AsObject();
@@ -119,7 +119,7 @@ struct ComplexType : Tcs::Serializable
 		return const_cast<char*>(data);
 	}
 
-	Tcj::JsonValue SerializeJson() const
+	Tcj::JsonValue SerializeJson() const override
 	{
 		Tcj::JsonValue result = Tcs::AutoSerializeBasicJson(*this);
 		std::unordered_map<std::string, Tcj::JsonValue>& obj = result.AsObject();
@@ -130,7 +130,7 @@ struct ComplexType : Tcs::Serializable
 		return result;
 	}
 
-	void DeserializeJson(const Tcj::JsonValue& json)
+	void DeserializeJson(const Tcj::JsonValue& json) override
 	{
 		Tcs::AutoDeserializeBasicJson(*this, json);
 		const std::unordered_map<std::string, Tcj::JsonValue>& obj = json.AsObject();
@@ -142,16 +142,7 @@ struct ComplexType : Tcs::Serializable
 
 	bool operator==(const ComplexType& other) const
 	{
-		bool a = FieldA == other.FieldA;
-		bool b = FieldB == other.FieldB;
-		bool c = FieldC == other.FieldC;
-		bool d = FieldD == other.FieldD;
-		bool e = FieldE == other.FieldE;
-		bool f = FieldF == other.FieldF;
-
-		return a && b && c && d && e && f;
-
-		//return FieldA == other.FieldA && FieldB == other.FieldB && FieldC == other.FieldC && FieldD == other.FieldD && FieldE == other.FieldE && FieldF == other.FieldF;
+		return FieldA == other.FieldA && FieldB == other.FieldB && FieldC == other.FieldC && FieldD == other.FieldD && FieldE == other.FieldE && FieldF == other.FieldF;
 	}
 };
 TCS_TYPE_NAME(ComplexType);
