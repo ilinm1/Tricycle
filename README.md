@@ -18,7 +18,7 @@ TC's functionality is provided through several static libraries.<br />
 <br />
 "tc_graphics" - 2D graphics, widget based UIs.<br />
 "tc_audio" - audio output.<br />
-"tc_serializer" - (de)serialization to binary format/JSON.<br />
+"tc_misc" - miscellaneous stuff, most notably the binary/JSON serializer, JSON parser, and the event system.<br />
 
 ### How to use:<br />
 Headers from "include/tc" provide a comprehensive documentation for most of the functions.<br />
