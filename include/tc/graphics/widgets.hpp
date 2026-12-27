@@ -8,6 +8,11 @@
 
 namespace Tcg = Tc::Graphics;
 
+#define _RESOLVE_WIDGETS(x) if (!FindWidget(STRINGIFY(x), reinterpret_cast<void**>(&x))) throw std::runtime_error("Widget '" STRINGIFY(x) "' not found.");
+
+//helper macro for resolving widgets from a JSON file, widget names should match names in the file
+#define RESOLVE_WIDGETS(...) MAP(_RESOLVE_WIDGETS, __VA_ARGS__)
+
 namespace Tc::Graphics::Widgets
 {
     struct WidgetLayer;
@@ -43,13 +48,14 @@ namespace Tc::Graphics::Widgets
         void ClearWidgets(bool free = false);
 
         //finds a widget with a matching name, returns true and sets 'widgetPtr' if such a widget exists
-        bool FindWidget(std::string name, Widget*& widgetPtr);
+        bool FindWidget(std::string name, void** widgetPtr);
 
         void LoadJson(Tc::Json::JsonValue json);
 
         void Draw() override;
     };
 
+    //todo: 'CenterText' is behaving strangely
     struct TextField : Widget
     {
         std::string Text;
@@ -115,6 +121,10 @@ namespace Tc::Graphics::Widgets
             bool centerText = true);
 
         static bool OnMousePress(MousePressEvent& ev, void* data);
+
+        char* Deserialize(const char* data) override;
+
+        void DeserializeJson(const Tcj::JsonValue& json) override;
     };
 
     struct InputField : TextField

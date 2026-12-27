@@ -60,22 +60,24 @@ void Tcw::WidgetLayer::ClearWidgets(bool free)
 }
 
 //finds a widget with a matching name, returns true and sets 'widgetPtr' if such a widget exists
-bool Tcw::WidgetLayer::FindWidget(std::string name, Widget*& widgetPtr)
+bool Tcw::WidgetLayer::FindWidget(std::string name, void** widgetPtr)
 {
     auto iter = std::find_if(Widgets.begin(), Widgets.end(), [name](Widget* w) { return w->Name == name; });
     if (iter == Widgets.end())
         return false;
 
-    widgetPtr = *iter;
+    *widgetPtr = dynamic_cast<void*>(*iter);
     return true;
 }
 
+//loads UI from a JSON file
+//top level object in that file should be an array of objects, each object being a serialized widget, with an additional 'Type' field containing a fully qualified name of the widget (e.g. 'Tc::Graphics::Widgets::TextField')
 void Tcw::WidgetLayer::LoadJson(Tc::Json::JsonValue json)
 {
     if (!json.IsArray())
         throw std::runtime_error("JSON value is expected to be an array of objects, each object containing 'Type' field and widget data.");
 
-    ClearWidgets();
+    ClearWidgets(true);
     for (Tcj::JsonValue value : json.AsArray())
     {
         if (!value.IsObject())
@@ -181,6 +183,21 @@ bool Tcw::Button::OnMousePress(MousePressEvent& ev, void* data)
     widget->BaseColor = widget->Pressed ? widget->PressedColor : widget->DefaultColor;
     widget->TextColor = widget->Pressed ? widget->PressedTextColor : widget->DefaultTextColor;
     return false;
+}
+
+char* Tcw::Button::Deserialize(const char* data)
+{
+    data = Tcs::AutoDeserializeBasic(*this, data);
+    BaseColor = DefaultColor;
+    TextColor = DefaultTextColor;
+    return const_cast<char*>(data);
+}
+
+void Tcw::Button::DeserializeJson(const Tcj::JsonValue& json)
+{
+    Tcs::AutoDeserializeBasicJson(*this, json);
+    BaseColor = DefaultColor;
+    TextColor = DefaultTextColor;
 }
 
 //input field

@@ -1,0 +1,522 @@
+[
+  {
+    "Type": "Tc::Graphics::Widgets::TextField",
+    "Name": "ValueField",
+    "Position": {
+      "X": -0.9,
+      "Y": 0.63
+    },
+    "Dimensions": {
+      "X": 1.8,
+      "Y": 0.2
+    },
+    "Text": "0",
+    "Font": "test.bdf",
+    "CenterText": false,
+    "Multiline": false,
+    "TextScale": 1.0,
+    "BaseTexture": "",
+    "BaseColor": "222222ff",
+    "TextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::TextField",
+    "Name": "PrevValueField",
+    "Position": {
+      "X": -0.9,
+      "Y": 0.83
+    },
+    "Dimensions": {
+      "X": 1.8,
+      "Y": 0.1
+    },
+    "Text": "",
+    "Font": "test.bdf",
+    "CenterText": false,
+    "Multiline": false,
+    "TextScale": 1.0,
+    "BaseTexture": "",
+    "BaseColor": "222222ff",
+    "TextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Clear",
+    "Position": {
+      "X": -0.9,
+      "Y": 0.34
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "C",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Refresh",
+    "Position": {
+      "X": -0.445,
+      "Y": 0.34
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "R",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "SquareRoot",
+    "Position": {
+      "X": 0.01,
+      "Y": 0.34
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "√x",
+    "Font": "test.bdf",
+    "CenterText": false,
+    "Multiline": false,
+    "TextScale": 1.0,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "NaturalLog",
+    "Position": {
+      "X": 0.465,
+      "Y": 0.34
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "ln x",
+    "Font": "test.bdf",
+    "CenterText": false,
+    "Multiline": false,
+    "TextScale": 0.7,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Seven",
+    "Position": {
+      "X": -0.9,
+      "Y": 0.05
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "7",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Eight",
+    "Position": {
+      "X": -0.445,
+      "Y": 0.05
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "8",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Nine",
+    "Position": {
+      "X": 0.01,
+      "Y": 0.05
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "9",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Multiply",
+    "Position": {
+      "X": 0.465,
+      "Y": 0.05
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "*",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Four",
+    "Position": {
+      "X": -0.9,
+      "Y": -0.24
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "4",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Five",
+    "Position": {
+      "X": -0.445,
+      "Y": -0.24
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "5",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Six",
+    "Position": {
+      "X": 0.01,
+      "Y": -0.24
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "6",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Divide",
+    "Position": {
+      "X": 0.465,
+      "Y": -0.24
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "/",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "One",
+    "Position": {
+      "X": -0.9,
+      "Y": -0.53
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "1",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Two",
+    "Position": {
+      "X": -0.445,
+      "Y": -0.53
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "2",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Three",
+    "Position": {
+      "X": 0.01,
+      "Y": -0.53
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "3",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Add",
+    "Position": {
+      "X": 0.465,
+      "Y": -0.53
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "+",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Decimal",
+    "Position": {
+      "X": -0.9,
+      "Y": -0.82
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": ".",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Zero",
+    "Position": {
+      "X": -0.445,
+      "Y": -0.82
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "0",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "444444ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "444444ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "222222ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Equals",
+    "Position": {
+      "X": 0.01,
+      "Y": -0.82
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "=",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "33aa55ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "33aa55ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "228844ff",
+    "PressedTextColor": "ffffffff"
+  },
+  {
+    "Type": "Tc::Graphics::Widgets::Button",
+    "Name": "Subtract",
+    "Position": {
+      "X": 0.465,
+      "Y": -0.82
+    },
+    "Dimensions": {
+      "X": 0.435,
+      "Y": 0.27
+    },
+    "Text": "-",
+    "Font": "test.bdf",
+    "CenterText": true,
+    "Multiline": false,
+    "TextScale": 0.8,
+    "BaseTexture": "",
+    "BaseColor": "ff9900ff",
+    "TextColor": "ffffffff",
+    "DefaultColor": "ff9900ff",
+    "DefaultTextColor": "ffffffff",
+    "PressedColor": "cc7700ff",
+    "PressedTextColor": "ffffffff"
+  }
+]
