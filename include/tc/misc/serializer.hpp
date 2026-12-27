@@ -42,7 +42,10 @@ namespace Tcj = Tc::Json;
 
 namespace Tc::Serializer
 {
+	struct Serializable;
+
 	using TypeInstantiationFunction = void*(*)(void*);
+	using CastToSerializableFunction = Serializable*(*)(void*);
 
 	struct TypeInfo
 	{
@@ -52,13 +55,14 @@ namespace Tc::Serializer
 		bool IsString; //true if type is 'std::string'
 		bool IsSerializable; //true if type inherits 'Serializable'
 		TypeInstantiationFunction InstantiationFunction;
+		CastToSerializableFunction CastToSerializable; //null if class is not serializable
 	};
 
 	struct FieldInfo
 	{
 		const std::string Name;
 		const TypeInfo Type;
-		const unsigned int Offset;
+		const int Offset;
 	};
 
 	inline std::unordered_map<std::string, TypeInfo> TypeLookup; //type name -> type info
@@ -132,7 +136,7 @@ namespace Tc::Serializer
 	inline char* AutoSerializeVector(const std::vector<T>& vec, char* data)
 	{
 		if constexpr(std::is_class<T>() && !std::is_base_of<Serializable, T>() && !std::is_same<std::string, T>())
-			throw std::runtime_error(std::format("Type '{}' (vector element) is not serializable.", STRINGIFY(T)));
+			throw std::runtime_error("Type is not serializable.");
 
 		unsigned int size = vec.size();
 		std::memcpy(data, &size, sizeof(unsigned int));
@@ -167,7 +171,7 @@ namespace Tc::Serializer
 	inline char* AutoDeserializeVector(std::vector<T>& vec, const char* data)
 	{
 		if constexpr (std::is_class<T>() && !std::is_base_of<Serializable, T>() && !std::is_same<std::string, T>())
-			throw std::runtime_error(std::format("Type '{}' is not serializable.", STRINGIFY(T)));
+			throw std::runtime_error("Type is not serializable.");
 
 		unsigned int size;
 		std::memcpy(&size, data, sizeof(unsigned int));
@@ -253,7 +257,7 @@ namespace Tc::Serializer
 	inline Tcj::JsonValue AutoSerializeVectorJson(const std::vector<T>& vec)
 	{
 		if constexpr(std::is_class<T>() && !std::is_base_of<Serializable, T>() && !std::is_same<std::string, T>())
-			throw std::runtime_error(std::format("Type '{}' (vector element) is not serializable.", STRINGIFY(T)));
+			throw std::runtime_error("Type is not serializable.");
 
 		std::vector<Tcj::JsonValue> result;
 		for (const T& value : vec)
@@ -284,7 +288,7 @@ namespace Tc::Serializer
 	inline void AutoDeserializeVectorJson(std::vector<T>& vec, const Tcj::JsonValue& json)
 	{
 		if constexpr(std::is_class<T>() && !std::is_base_of<Serializable, T>() && !std::is_same<std::string, T>())
-			throw std::runtime_error(std::format("Type '{}' is not serializable.", STRINGIFY(T)));
+			throw std::runtime_error("Type is not serializable.");
 
 		if (!json.IsArray())
 			throw std::runtime_error("JSON value is expected to be an array.");
@@ -377,14 +381,27 @@ namespace Tc::Serializer
 	template<class T>
 	void* InstantiateType(void* ptr)
 	{
-		if (ptr == nullptr)
+		if (!ptr)
 			ptr = new char[sizeof(T)];
 		return new(ptr) T;
 	}
 
 	template<class T>
+	Serializable* CastToSerializable(void* ptr)
+	{
+		if constexpr (!std::is_base_of<Serializable, T>())
+			throw std::runtime_error("Type is not serializable.");
+
+		return static_cast<Serializable*>(reinterpret_cast<T*>(ptr));
+	}
+
+	template<class T>
 	inline constexpr TypeInfo GenerateTypeInfo()
 	{
+		CastToSerializableFunction cfPtr = nullptr;
+		if constexpr (std::is_base_of<Serializable, T>())
+			cfPtr = &CastToSerializable<T>;
+
 		return TypeInfo
 		{
 			GetTypeName<T>(),
@@ -392,7 +409,8 @@ namespace Tc::Serializer
 			std::is_class<T>(),
 			std::is_same<std::string, T>(),
 			std::is_base_of<Serializable, T>(),
-			&InstantiateType<T>
+			&InstantiateType<T>,
+			cfPtr
 		};
 	}
 
@@ -401,6 +419,13 @@ namespace Tc::Serializer
 	inline void* InstantiateByName(std::string name, void* ptr = nullptr)
 	{
 		return TypeLookup[name].InstantiationFunction(ptr);
+	}
+
+	//like 'InstantiateByName' but casts the result to 'Serializable' pointer
+	inline Serializable* SerializableByName(std::string name, void* ptr = nullptr)
+	{
+		TypeInfo info = TypeLookup[name];
+		return info.CastToSerializable(info.InstantiationFunction(ptr));
 	}
 }
 

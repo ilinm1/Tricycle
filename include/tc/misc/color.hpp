@@ -1,10 +1,10 @@
 #pragma once
 
-#include <algorithm>
+#include "serializer.hpp"
 
 namespace Tc
 {
-    struct Color
+    struct Color : Tc::Serializer::Serializable
     {
         union
         {
@@ -12,90 +12,41 @@ namespace Tc
             unsigned int Uint = 0;
         };
 
-        Color() {}
+        TCS_FIELD_INFO(Color, Uint);
 
-        Color(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255)
-        {
-            Rgba[0] = r;
-            Rgba[1] = g;
-            Rgba[2] = b;
-            Rgba[3] = a;
-        }
+        Color();
 
-        Color WithAlpha(unsigned char a) const
-        {
-            return Color(Rgba[0], Rgba[1], Rgba[2], a);
-        }
+        Color(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255);
 
-        Color& operator+=(const Color& r)
-        {
-            Rgba[0] = std::min(static_cast<int>(Rgba[0]) + r.Rgba[0], 255); //avoiding overflows
-            Rgba[1] = std::min(static_cast<int>(Rgba[1]) + r.Rgba[1], 255);
-            Rgba[2] = std::min(static_cast<int>(Rgba[2]) + r.Rgba[2], 255);
-            Rgba[3] = std::min(static_cast<int>(Rgba[3]) + r.Rgba[3], 255);
-            return *this;
-        }
+        Color WithAlpha(unsigned char a) const;
 
-        friend Color operator+(Color l, const Color& r)
-        {
-            l += r;
-            return l;
-        }
+        Color operator+(const Color& other);
 
-        Color& operator-=(const Color& r)
-        {
-            Rgba[0] -= r.Rgba[0];
-            Rgba[1] -= r.Rgba[1];
-            Rgba[2] -= r.Rgba[2];
-            Rgba[3] -= r.Rgba[3];
-            return *this;
-        }
+        Color& operator+=(const Color& other);
 
-        friend Color operator-(Color l, const Color& r)
-        {
-            l -= r;
-            return l;
-        }
+        Color operator-(const Color& other);
 
-        Color& operator*=(const float& r)
-        {
-            Rgba[0] *= r;
-            Rgba[1] *= r;
-            Rgba[2] *= r;
-            Rgba[3] *= r;
-            return *this;
-        }
+        Color& operator-=(const Color& other);
 
-        friend Color operator*(Color l, const float& r)
-        {
-            l *= r;
-            return l;
-        }
+        Color operator*(const unsigned char& other);
 
-        Color& operator/=(const float& r)
-        {
-            Rgba[0] /= r;
-            Rgba[1] /= r;
-            Rgba[2] /= r;
-            Rgba[3] /= r;
-            return *this;
-        }
+        Color operator*(const float& other);
 
-        friend Color operator/(Color l, const float& r)
-        {
-            l /= r;
-            return l;
-        }
+        Color& operator*=(const float& other);
 
-        friend bool operator==(const Color& l, const Color& r)
-        {
-            return l.Uint == r.Uint;
-        }
+        Color operator/(const unsigned char& other);
 
-        friend bool operator!=(const Color& l, const Color& r)
-        {
-            return !(l == r);
-        }
+        Color operator/(const float& other);
+
+        Color& operator/=(const float& other);
+
+        bool operator==(const Color& other);
+
+        bool operator!=(const Color& other);
+
+        Tcj::JsonValue SerializeJson() const override;
+
+        void DeserializeJson(const Tcj::JsonValue& json) override;
     };
 
     #define COLOR_TRANSPARENT Tc::Color {}
@@ -106,3 +57,5 @@ namespace Tc
     #define COLOR_GREEN Tc::Color(0, 255, 0)
     #define COLOR_BLUE Tc::Color(0, 0, 255)
 }
+
+TCS_TYPE_NAME(Tc::Color);

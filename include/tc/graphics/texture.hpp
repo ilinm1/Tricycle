@@ -28,7 +28,7 @@ namespace Tc::Graphics
 
         Texture(std::filesystem::path path, unsigned int index);
 
-        bool IsValid();
+        bool IsValid() const;
 
         char* Serialize(char* data) const override;
 
@@ -48,7 +48,7 @@ namespace Tc::Graphics
         unsigned int GlyphCount = 0;
         std::vector<std::tuple<unsigned int, unsigned int, unsigned int>> EncodingRanges; //first utf32 codepoint, second codepoint, first glyph index (to avoid having a glyph for every utf codepoint)
 
-        bool IsValid();
+        bool IsValid() const;
 
         char* Serialize(char* data) const override;
 

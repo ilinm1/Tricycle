@@ -8,19 +8,22 @@
 
 namespace Tc
 {
+    struct Subscriber;
+
     template<class T>
     using EventHandler = bool(*)(T&, void*); //accepts event & data, returns whether event has been handled (if it has been then other handlers won't be called)
 
     template<class T>
     struct Subscription
     {
+        Subscriber* Source;
         EventHandler<T> Handler;
         int Priority; //handlers with higher priority will be called first
         void* Data;
 
         bool operator==(const Subscription<T>& x) const
         {
-            return Priority == x.Priority && Handler == x.Handler && Data == x.Data;
+            return Source == x.Source && Handler == x.Handler && Priority == x.Priority && Data == x.Data;
         }
 
         bool operator>(const Subscription<T>& x) const
@@ -28,7 +31,12 @@ namespace Tc
             if (Priority == x.Priority)
             {
                 if (Handler == x.Handler)
+                {
+                    if (Data == x.Data)
+                        return Source > x.Source;
+
                     return Data > x.Data;
+                }
 
                 return Handler > x.Handler;
             }
@@ -42,7 +50,7 @@ namespace Tc
     {
         std::size_t operator()(const Tc::Subscription<T>& sub) const noexcept
         {
-            return ((std::hash<void*>()(sub.Handler) ^ (std::hash<void*>()(sub.Data) << 1)) >> 1);
+            return std::hash<void*>()(sub.Handler) ^ (std::hash<void*>()(sub.Source) << 1); //combining hashes
         }
     };
 
@@ -63,9 +71,9 @@ namespace Tc
     //if 'data' is not null it will be passed to the handler, otherwise 'layer' will be passed instead
     //handlers with higher 'priority' will get called first
     template<class T>
-    const Subscription<T>& Subscribe(EventHandler<T> handler, void* data = nullptr, int priority = 0)
+    const Subscription<T>& Subscribe(EventHandler<T> handler, void* data = nullptr, int priority = 0, Subscriber* source = nullptr)
     {
-        auto pair = GetSubscriptions<T>().insert({ handler, priority, data });
+        auto pair = GetSubscriptions<T>().insert({ source, handler, priority, data });
         if (!pair.second)
             throw std::runtime_error("Failed to insert new subscription, maybe an identical one already exists.");
 
@@ -83,8 +91,11 @@ namespace Tc
     template<class T>
     void Invoke(T& event)
     {
-        for (Subscription sub : GetSubscriptions<T>())
+        for (Subscription<T> sub : GetSubscriptions<T>())
         {
+            if (sub.Source && !sub.Source->Active)
+                continue;
+
             if (sub.Handler(event, sub.Data))
                 return;
         }
@@ -94,8 +105,9 @@ namespace Tc
 
     struct Subscriber
     {
-        std::vector<std::function<void()>> UnsubHandlers; //lambdas wrapped in 'std::function' (can't use regular function pointers here) which will be called upon subscriber's destruction to unsubscribe it from any events
+        bool Active = true;
         int DefaultPriority = 0;
+        std::vector<std::function<void()>> UnsubHandlers; //lambdas wrapped in 'std::function' (can't use regular function pointers here) which will be called upon subscriber's destruction to unsubscribe it from any events
 
         Subscriber() {}
 
@@ -108,7 +120,7 @@ namespace Tc
         template <class T>
         void Subscribe(EventHandler<T> handler, int priority)
         {
-            Subscription<T> sub = Tc::Subscribe(handler, this, priority);
+            Subscription<T> sub = Tc::Subscribe(handler, this, priority, this);
             UnsubHandlers.push_back(std::function<void()>([sub]() { Tc::Unsubscribe(sub); }));
         }
 

@@ -28,13 +28,35 @@ Tcw::WidgetLayer::WidgetLayer(
 void Tcw::WidgetLayer::AddWidget(Widget* widgetPtr)
 {
     widgetPtr->Parent = this;
+    widgetPtr->Active = true;
     Widgets.push_back(widgetPtr);
 }
 
 void Tcw::WidgetLayer::RemoveWidget(Widget* widgetPtr)
 {
     widgetPtr->Parent = nullptr;
+    widgetPtr->Active = false;
     Widgets.erase(std::find(Widgets.begin(), Widgets.end(), widgetPtr));
+}
+
+//sets 'Parent' field of all widgets to null and clears 'Widgets'
+//if 'free' is set widgets will be deleted
+void Tcw::WidgetLayer::ClearWidgets(bool free)
+{
+    for (Widget* ptr : Widgets)
+    {
+        if (free)
+        {
+            delete ptr;
+        }
+        else
+        {
+            ptr->Parent = nullptr;
+            ptr->Active = false;
+        }
+    }
+
+    Widgets.clear();
 }
 
 //finds a widget with a matching name, returns true and sets 'widgetPtr' if such a widget exists
@@ -46,6 +68,23 @@ bool Tcw::WidgetLayer::FindWidget(std::string name, Widget*& widgetPtr)
 
     widgetPtr = *iter;
     return true;
+}
+
+void Tcw::WidgetLayer::LoadJson(Tc::Json::JsonValue json)
+{
+    if (!json.IsArray())
+        throw std::runtime_error("JSON value is expected to be an array of objects, each object containing 'Type' field and widget data.");
+
+    ClearWidgets();
+    for (Tcj::JsonValue value : json.AsArray())
+    {
+        if (!value.IsObject())
+            throw std::runtime_error("Array's values are expected to be objects.");
+
+        Tcs::Serializable* ptr = Tcs::SerializableByName(value.AsObject()["Type"].AsString());
+        ptr->DeserializeJson(value);
+        AddWidget(static_cast<Widget*>(ptr));
+    }
 }
 
 void Tcw::WidgetLayer::Draw()
@@ -91,7 +130,7 @@ void Tcw::TextField::Draw()
     GlyphPositions = Parent->DrawText(
         CenterText ? centerPosition : Position,
         Text,
-        Multiline ? TextScale : Dimensions.Y,
+        Multiline ? TextScale : Dimensions.Y * TextScale,
         Font,
         TextColor,
         false,
@@ -103,7 +142,11 @@ void Tcw::TextField::Draw()
 
 //button
 
-Tcw::Button::Button() {}
+Tcw::Button::Button()
+{
+    Subscriber::Active = false;
+    Subscribe<MousePressEvent>(OnMousePress);
+}
 
 //'handler' is called when button is pressed and should return whether the press had actually occured to update button's appearance
 Tcw::Button::Button(
@@ -120,6 +163,7 @@ Tcw::Button::Button(
     bool centerText) : TextField(position, dimensions, text, font, 1.0f, centerText, false, texture, color, textColor),
     DefaultColor(color), DefaultTextColor(textColor), PressedColor(pressedColor), PressedTextColor(pressedTextColor), Handler(handler)
 {
+    Subscriber::Active = false;
     Subscribe<MousePressEvent>(OnMousePress);
 }
 
@@ -141,7 +185,13 @@ bool Tcw::Button::OnMousePress(MousePressEvent& ev, void* data)
 
 //input field
 
-Tcw::InputField::InputField() {}
+Tcw::InputField::InputField() 
+{
+    Subscriber::Active = false;
+    Subscribe<MousePressEvent>(OnMousePress);
+    Subscribe<CharacterEvent>(OnCharacterReceived);
+    Subscribe<KeyPressEvent>(OnKeyPress);
+}
 
 //'hint' is displayed when nothing is entered
 //'scale' sets line height if text is multiline, otherwise it's equal to field's height
@@ -169,6 +219,7 @@ Tcw::InputField::InputField(Vec2 position,
     InFocus(false),
     CursorVisible(false)
 {
+    Subscriber::Active = false;
     Subscribe<MousePressEvent>(OnMousePress);
     Subscribe<CharacterEvent>(OnCharacterReceived);
     Subscribe<KeyPressEvent>(OnKeyPress);
@@ -325,7 +376,12 @@ void Tcw::InputField::Draw()
 
 //slider
 
-Tcw::Slider::Slider() {}
+Tcw::Slider::Slider() 
+{
+    Subscriber::Active = false;
+    Subscribe<MousePressEvent>(OnMousePress);
+    Subscribe<ScrollEvent>(OnScroll);
+}
 
 Tcw::Slider::Slider(
     Vec2 position,
@@ -348,6 +404,7 @@ Tcw::Slider::Slider(
     if (MaxValue <= MinValue)
         throw std::runtime_error("Slider's maximal value should be greater than it's minimal value.");
 
+    Subscriber::Active = false;
     Subscribe<MousePressEvent>(OnMousePress);
     Subscribe<ScrollEvent>(OnScroll);
 }

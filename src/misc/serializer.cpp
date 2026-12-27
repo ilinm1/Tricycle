@@ -11,7 +11,7 @@ namespace Tcj = Tc::Json;
 //returned pointer points to the byte after the end of the serialized data
 char* Tcs::AutoSerializeBasic(const Serializable& obj, char* data)
 {
-	const char* objPtr = reinterpret_cast<const char*>(&obj);
+	const char* objPtr = reinterpret_cast<const char*>(dynamic_cast<const void*>(&obj));
 	std::vector<Serializable*> classes;
 	for (const FieldInfo& info : obj.GetFieldInfo())
 	{
@@ -39,7 +39,7 @@ char* Tcs::AutoSerializeBasic(const Serializable& obj, char* data)
 //returned pointer points to the byte after the end of the deserialized data
 char* Tcs::AutoDeserializeBasic(Serializable& obj, const char* data)
 {
-	char* objPtr = reinterpret_cast<char*>(&obj);
+	char* objPtr = reinterpret_cast<char*>(dynamic_cast<void*>(&obj));
 
 	for (const FieldInfo& info : obj.GetFieldInfo())
 	{
@@ -90,7 +90,7 @@ it's possible to serialize the afformentioned types to strings/arrays containing
 */
 Tcj::JsonValue Tcs::AutoSerializeBasicJson(const Serializable& obj)
 {
-	const char* objPtr = reinterpret_cast<const char*>(&obj);
+	const char* objPtr = reinterpret_cast<const char*>(dynamic_cast<const void*>(&obj));
 	std::unordered_map<std::string, Tcj::JsonValue> result;
 
 	for (const FieldInfo& info : obj.GetFieldInfo())
@@ -150,7 +150,7 @@ void Tcs::AutoDeserializeBasicJson(Serializable& obj, const Tcj::JsonValue& json
 	if (!json.IsObject())
 		throw std::runtime_error("JSON value is expected to be an object, with field names as keys.");
 
-	char* objPtr = reinterpret_cast<char*>(&obj);
+	char* objPtr = reinterpret_cast<char*>(dynamic_cast<void*>(&obj));
 
 	for (const FieldInfo& info : obj.GetFieldInfo())
 	{
@@ -163,7 +163,7 @@ void Tcs::AutoDeserializeBasicJson(Serializable& obj, const Tcj::JsonValue& json
 				AutoDeserializeString(*static_cast<std::string*>(fieldPtr), value.AsString().data());
 
 			if (info.Type.IsSerializable)
-				static_cast<Serializable*>(fieldPtr)->DeserializeJson(value);
+				info.Type.CastToSerializable(fieldPtr)->DeserializeJson(value);
 		}
 		else
 		{

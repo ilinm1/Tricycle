@@ -1,3 +1,5 @@
+#include <fstream>
+#include <filesystem>
 #include <unordered_map>
 #include <stdexcept>
 #include <format>
@@ -201,8 +203,8 @@ Tcj::JsonValue JsonParseAny(std::string str)
 
 Tcj::JsonValue Tcj::JsonParse(std::string str)
 {
-	std::string dry;
-	bool inStr = false;
+	std::string dry; //'str' without whitespaces and newlines
+	bool inStr = false; //set if 'i' is currently in a string inside of the JSON object, to avoid removing whitespaces from them
 	for (unsigned int i = 0; i < str.length(); i++)
 	{
 		char ch = str[i];
@@ -217,4 +219,21 @@ Tcj::JsonValue Tcj::JsonParse(std::string str)
 	}
 
 	return JsonParseAny(dry);
+}
+
+Tcj::JsonValue Tcj::JsonFromFile(std::filesystem::path path)
+{
+	std::fstream file = std::fstream(path, std::fstream::binary | std::fstream::in | std::fstream::ate);
+	if (!file.is_open())
+		throw std::runtime_error(std::format("Failed to open JSON file: '{}'.", path.string()));
+
+	unsigned int size = file.tellg();
+	char* data = new char[size];
+	file.seekg(0);
+	file.read(data, size);
+	Tcj::JsonValue result = JsonParse(std::string(data, size));
+
+	file.close();
+	delete[] data;
+	return result;
 }

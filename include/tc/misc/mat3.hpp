@@ -9,16 +9,10 @@ namespace Tc
     {
         float Cells[9] = { 0 };
 
-        Vec2 TransformVector(Vec2 v)
-        {
-            return Vec2(v.Dotp(Vec2(Cells[0], Cells[1])) + Cells[2], v.Dotp(Vec2(Cells[3], Cells[4])) + Cells[5]);
-        }
+        Vec2 TransformVector(Vec2 v);
 
         //elements in glsl matrices are stored contiguosly in columns (as opposed to rows)
-        Mat3 AsColumnMajor()
-        {
-            return Mat3{ Cells[0], Cells[3], Cells[6], Cells[1], Cells[4], Cells[7], Cells[2], Cells[5], Cells[8] };
-        }
+        Mat3 AsColumnMajor();
 
         bool operator==(const Mat3&) const = default;
     };

@@ -7,13 +7,12 @@
 #include "layer.hpp"
 
 namespace Tcg = Tc::Graphics;
-namespace Tcs = Tc::Serializer;
 
 namespace Tc::Graphics::Widgets
 {
     struct WidgetLayer;
 
-    struct Widget : Subscriber, Tcs::Serializable
+    struct Widget : Subscriber, Tc::Serializer::Serializable
     {
         Vec2 Position;
         Vec2 Dimensions;
@@ -39,8 +38,14 @@ namespace Tc::Graphics::Widgets
 
         void RemoveWidget(Widget* widgetPtr);
 
+        //sets 'Parent' field of all widgets to null and clears 'Widgets'
+        //if 'free' is set widgets will be deleted
+        void ClearWidgets(bool free = false);
+
         //finds a widget with a matching name, returns true and sets 'widgetPtr' if such a widget exists
         bool FindWidget(std::string name, Widget*& widgetPtr);
+
+        void LoadJson(Tc::Json::JsonValue json);
 
         void Draw() override;
     };
@@ -63,14 +68,14 @@ namespace Tc::Graphics::Widgets
 
         TextField();
 
-        //'scale' sets line height if text is multiline, otherwise it's equal to field's height
+        //'scale' sets line height if text is multiline, otherwise it's equal to field's height multiplied by the scale
         //if 'multiline' is set line can be split by newline characters
         TextField(
             Vec2 position,
             Vec2 dimensions,
             std::string text,
             BitmapFont font,
-            float scale = 0.1f,
+            float scale = 1.0f,
             bool centerText = true,
             bool multiline = false,
             Texture texture = Texture{},
@@ -82,15 +87,16 @@ namespace Tc::Graphics::Widgets
 
     struct Button : TextField
     {
-        Color DefaultColor;
+        //these colors override the TextField's 'TextColor' and 'BaseColor'
+        Color DefaultColor; //color of the button's base
         Color DefaultTextColor;
-        Color PressedColor;
+        Color PressedColor; //color of the button's base when it's pressed
         Color PressedTextColor;
 
         EventHandler<Tcg::MousePressEvent> Handler; //return value of the handler tells if the button is currently pressed
         bool Pressed = false;
 
-        TCS_FIELD_INFO(Button, Position, Dimensions, Name, DefaultColor, DefaultTextColor, PressedColor, PressedTextColor);
+        TCS_FIELD_INFO(Button, Position, Dimensions, Name, Text, Font, CenterText, Multiline, TextScale, BaseTexture, DefaultColor, DefaultTextColor, PressedColor, PressedTextColor);
 
         Button();
 
@@ -117,6 +123,7 @@ namespace Tc::Graphics::Widgets
         std::string Hint;
         static std::wstring_convert<std::codecvt_utf8<unsigned int>, unsigned int> Utf32Converter;
 
+        //these colors override the TextField's 'TextColor'
         Color DefaultTextColor;
         Color HintTextColor;
 
@@ -127,7 +134,7 @@ namespace Tc::Graphics::Widgets
         bool InFocus;
         bool CursorVisible;
 
-        TCS_FIELD_INFO(InputField, Position, Dimensions, Name, Hint, DefaultTextColor, HintTextColor, CursorBlinkPeriod);
+        TCS_FIELD_INFO(InputField, Position, Dimensions, Name, Text, Font, CenterText, Multiline, TextScale, BaseTexture, BaseColor, Hint, DefaultTextColor, HintTextColor, CursorBlinkPeriod);
 
         InputField();
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <algorithm>
 #include <vector>
 #include <string>
@@ -63,4 +64,7 @@ namespace Tc::Json
 
 	//parses the first object/array it sees
 	JsonValue JsonParse(std::string str);
+
+	//loads text from 'path' and calls 'JsonParse' on it
+	JsonValue JsonFromFile(std::filesystem::path path);
 }
