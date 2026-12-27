@@ -23,10 +23,10 @@ Tc::Color Tc::Color::WithAlpha(unsigned char a) const
 Tc::Color Tc::Color::operator+(const Tc::Color& other)
 {
     return Color(
-        AddSat(Rgba[0], other.Rgba[0]),
-        AddSat(Rgba[1], other.Rgba[1]),
-        AddSat(Rgba[2], other.Rgba[2]),
-        AddSat(Rgba[3], other.Rgba[3]));
+        Tc::Clamp(Rgba[0] + other.Rgba[0], 0, 255),
+        Tc::Clamp(Rgba[1] + other.Rgba[1], 0, 255),
+        Tc::Clamp(Rgba[2] + other.Rgba[2], 0, 255),
+        Tc::Clamp(Rgba[3] + other.Rgba[3], 0, 255));
 }
 
 Tc::Color& Tc::Color::operator+=(const Color& other)
@@ -38,10 +38,10 @@ Tc::Color& Tc::Color::operator+=(const Color& other)
 Tc::Color Tc::Color::operator-(const Color& other)
 {
     return Color(
-        SubSat(Rgba[0], other.Rgba[0]),
-        SubSat(Rgba[1], other.Rgba[1]),
-        SubSat(Rgba[2], other.Rgba[2]),
-        SubSat(Rgba[3], other.Rgba[3]));
+        Tc::Clamp(Rgba[0] - other.Rgba[0], 0, 255),
+        Tc::Clamp(Rgba[1] - other.Rgba[1], 0, 255),
+        Tc::Clamp(Rgba[2] - other.Rgba[2], 0, 255),
+        Tc::Clamp(Rgba[3] - other.Rgba[3], 0, 255));
 }
 
 Tc::Color& Tc::Color::operator-=(const Color& other)
@@ -53,15 +53,19 @@ Tc::Color& Tc::Color::operator-=(const Color& other)
 Tc::Color Tc::Color::operator*(const unsigned char& other)
 {
     return Color(
-        MulSat(Rgba[0], other),
-        MulSat(Rgba[0], other),
-        MulSat(Rgba[0], other),
-        MulSat(Rgba[0], other));
+        Tc::Clamp(Rgba[0] * other, 0, 255),
+        Tc::Clamp(Rgba[1] * other, 0, 255),
+        Tc::Clamp(Rgba[2] * other, 0, 255),
+        Tc::Clamp(Rgba[3] * other, 0, 255));
 }
 
 Tc::Color Tc::Color::operator*(const float& other)
 {
-    return *this * static_cast<unsigned char>(255 * other);
+    return Color(
+        Tc::Clamp(static_cast<int>(Rgba[0] * other), 0, 255),
+        Tc::Clamp(static_cast<int>(Rgba[1] * other), 0, 255),
+        Tc::Clamp(static_cast<int>(Rgba[2] * other), 0, 255),
+        Tc::Clamp(static_cast<int>(Rgba[3] * other), 0, 255));
 }
 
 Tc::Color& Tc::Color::operator*=(const float& other)
@@ -81,7 +85,7 @@ Tc::Color Tc::Color::operator/(const unsigned char& other)
 
 Tc::Color Tc::Color::operator/(const float& other)
 {
-    return *this / static_cast<unsigned char>(other);
+    return *this * (1.0f / other);
 }
 
 Tc::Color& Tc::Color::operator/=(const float& other)

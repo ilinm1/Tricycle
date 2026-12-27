@@ -12,11 +12,6 @@ bool Tc::IsPointInBox(Tc::Vec2 point, Tc::Vec2 lb, Tc::Vec2 rt)
     return point.X > lb.X && point.X < rt.X && point.Y > lb.Y && point.Y < rt.Y;
 }
 
-float Tc::Clamp(float v, float min, float max)
-{
-    return std::min(std::max(v, min), max);
-}
-
 //converts the given angle to 0 - 2*PI range
 float Tc::NormalizeAngle(float angle)
 {

@@ -43,8 +43,8 @@ struct BallLayer : Tcg::Layer
     bool Dragging = false;
     bool PrevDragging = false;
 
-    Tc::Color GradientColor1 = Tc::Color(255, 0, 0, 128);
-    Tc::Color GradientColor2 = Tc::Color(0, 0, 255, 128);
+    Tc::Color GradientColor1 = Tc::Color(255, 0, 0);
+    Tc::Color GradientColor2 = Tc::Color(0, 0, 255);
     const float GradientTime = 10.0f;
 
     const Tc::Vec2 BallSize = Tc::Vec2(0.5f);
@@ -77,7 +77,7 @@ struct BallLayer : Tcg::Layer
             GradientColor2 = oldColor;
         }
 
-        return GradientColor1 * (1.0f - t) + GradientColor2 * t;
+        return (GradientColor1 * (1.0f - t) + GradientColor2 * t).WithAlpha(128);
     }
 
     static bool OnMousePress(Tcg::MousePressEvent& ev, void* data)
