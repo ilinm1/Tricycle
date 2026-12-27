@@ -6,7 +6,7 @@ GLAD for loading OpenGL functions.<br />
 PortAudio for audio I/O.<br />
 stb_image for loading textures.<br />
 stb_image_write for creating a texture atlas.<br />
-stb_vorbis for loading ".ogg" audio files.<br />
+stb_vorbis for loading OGG audio files.<br />
 https://github.com/swansontec/map-macro/blob/master/map.h - map macros.<br />
 
 ### How to build and link (using CMake):<br />

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 project(Tricycle VERSION 0.1.0 LANGUAGES CXX C)
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(EXECUTABLE_OUTPUT_PATH ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
 add_compile_definitions(TC_DEBUG_OUTPUT TC_USE_SIMD) #TCT_CATCH_ON_FAIL
@@ -24,13 +24,17 @@ target_include_directories(
 
 target_link_libraries(tc_audio portaudio)
 
-#tc_serializer
+#tc_misc
 add_library(
-    tc_serializer STATIC
+    tc_misc STATIC
+    src/misc/color.cpp
     src/misc/json.cpp
-    src/misc/serializer.cpp)
+    src/misc/mat3.cpp
+    src/misc/misc.cpp
+    src/misc/serializer.cpp
+    src/misc/vec2.cpp)
 
-target_include_directories(tc_serializer PUBLIC include)
+target_include_directories(tc_misc PUBLIC include)
 
 #tc_graphics
 add_library(
@@ -50,11 +54,11 @@ target_include_directories(
     lib/stb
     include)
 
-target_link_libraries(tc_graphics tc_serializer glfw)
+target_link_libraries(tc_graphics tc_misc glfw)
 
 #tests
 add_executable(test_runner tests/test.cpp tests/math.cpp tests/serializer.cpp)
-target_link_libraries(test_runner tc_graphics tc_audio tc_serializer)
+target_link_libraries(test_runner tc_graphics tc_audio tc_misc)
 
 #examples
 add_executable(ex_ball examples/ball.cpp)
