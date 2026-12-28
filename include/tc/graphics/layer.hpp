@@ -45,7 +45,7 @@ namespace Tc::Graphics
         void DrawTriangle(Vec2 a, Vec2 b, Vec2 c, Color color = COLOR_WHITE, Texture texture = Texture{}, bool matchResolution = false);
         void DrawRect(Vec2 a, Vec2 b, Color color = COLOR_WHITE, Texture texture = Texture{}, bool matchResolution = false, bool mirrorX = false, bool mirrorY = false, bool swapXY = false);
         std::vector<Vec2> DrawText(Vec2 pos, std::string text, float scale, BitmapFont& font, Color color = COLOR_WHITE, bool matchResolution = false, bool multiline = true, bool bounded = false, float maxWidth = 1.0f, float maxHeight = 1.0f);
-        std::vector<Vec2> DrawText(Vec2 pos, std::basic_string<unsigned int> text, float scale, BitmapFont& font, Color color, bool matchResolution, bool multiline, bool bounded, float maxWidth, float maxHeight);
+        std::vector<Vec2> DrawText(Vec2 pos, std::basic_string<unsigned int> text, float scale, BitmapFont& font, Color color = COLOR_WHITE, bool matchResolution = false, bool multiline = true, bool bounded = false, float maxWidth = 1.0f, float maxHeight = 1.0f);
         void DrawLine(Vec2 a, Vec2 b, Color color = COLOR_WHITE);
 
         //todo: method for drawing polygons (and by extension circles)

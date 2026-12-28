@@ -10,12 +10,13 @@ const float PixelsPerMeter = 50.0f;
 struct TextLayer : Tcg::Layer
 {
     Tcg::BitmapFont Font;
-    std::string Text = "Use arrows to move the camera.\nScroll to zoom in/out.\nYou can use enter, backspace and paste with ctrl + V.\n:)";
+    std::basic_string<unsigned int> Text;
     std::wstring_convert<std::codecvt_utf8<unsigned int>, unsigned int> Utf32Converter;
 
     TextLayer() : Tcg::Layer(true, GL_TRIANGLES), Font(Tcg::ResolveFont("test.bdf"))
     {
         Redraw = true;
+        Text = Utf32Converter.from_bytes("Use arrows to move the camera.\nScroll to zoom in/out.\nYou can use enter, backspace and paste with ctrl + V.\n:)");
 
         Subscribe<Tcg::WindowResizeEvent>(&OnWindowResize);
         Subscribe<Tcg::KeyPressEvent>(&OnKeyPress);
@@ -35,25 +36,24 @@ struct TextLayer : Tcg::Layer
             return false;
 
         TextLayer& layer = *reinterpret_cast<TextLayer*>(data);
-        std::string& text = layer.Text;
         
         if (ev.Key == GLFW_KEY_ENTER)
         {
-            text.push_back('\n');
+            layer.Text.push_back('\n');
             layer.Redraw = true;
             return true;
         }
 
         if (ev.Key == GLFW_KEY_V && ev.Modifiers & GLFW_MOD_CONTROL)
         {
-            text.append(Tcg::GetClipboardContents());
+            layer.Text.append(layer.Utf32Converter.from_bytes(Tcg::GetClipboardContents()));
             layer.Redraw = true;
             return true;
         }
 
-        if (ev.Key == GLFW_KEY_BACKSPACE && text.length() > 0)
+        if (ev.Key == GLFW_KEY_BACKSPACE && layer.Text.length() > 0)
         {
-            text.resize(text.size() - 1);
+            layer.Text.resize(layer.Text.size() - 1);
             layer.Redraw = true;
             return true;
         }
@@ -64,10 +64,7 @@ struct TextLayer : Tcg::Layer
     static bool OnCharacterReceived(Tcg::CharacterEvent& ev, void* data)
     {
         TextLayer& layer = *reinterpret_cast<TextLayer*>(data);
-
-        //converting utf32 to utf8
-        layer.Text.append(layer.Utf32Converter.to_bytes(&ev.Codepoint, &ev.Codepoint + 1));
-
+        layer.Text.push_back(ev.Codepoint);
         layer.Redraw = true;
         return true;
     }
