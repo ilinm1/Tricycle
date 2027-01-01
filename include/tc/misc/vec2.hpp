@@ -16,11 +16,11 @@ namespace Tc
 
         TCS_FIELD_INFO(Vec2, X, Y);
 
-        Vec2() : X(0), Y(0) {};
+        Vec2();
 
-        Vec2(float xy) : X(xy), Y(xy) {}
+        Vec2(float xy);
 
-        Vec2(float x, float y) : X(x), Y(y) {}
+        Vec2(float x, float y);
 
         //returns vector with maximal component values of both input vectors
         static Vec2 Max(Vec2 a, Vec2 b);

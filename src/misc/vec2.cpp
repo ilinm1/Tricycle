@@ -1,5 +1,11 @@
 #include "tc/misc/vec2.hpp"
 
+Tc::Vec2::Vec2() : X(0), Y(0) {};
+
+Tc::Vec2::Vec2(float xy) : X(xy), Y(xy) {}
+
+Tc::Vec2::Vec2(float x, float y) : X(x), Y(y) {}
+
 //returns vector with maximal component values of both input vectors
 Tc::Vec2 Tc::Vec2::Max(Vec2 a, Vec2 b)
 {
